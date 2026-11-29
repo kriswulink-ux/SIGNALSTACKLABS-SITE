@@ -74,7 +74,8 @@ img{max-width:100%;display:block}
 /* hero — the old film, but a single viewport tall and driven by a timer, not scroll */
 .hero{position:relative;height:100vh;height:100svh;min-height:560px}
 .stage{position:relative;height:100%;overflow:hidden;background:var(--canvas)}
-.poster{position:absolute;inset:0;background-size:cover;background-position:center}
+.poster{position:absolute;inset:0;background:url('hero-poster.jpg') center/cover;transition:opacity .5s ease}
+.stage.video-ready .poster{opacity:0}
 .stage video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .35s ease;will-change:transform;transform:translateZ(0)}
 .stage.video-ready video{opacity:1}
 .stage.video-failed video{display:none}
@@ -92,7 +93,6 @@ img{max-width:100%;display:block}
 .depth .line{display:block;--kc:clamp(0,(var(--k,0) - var(--th,0))*2.2,1);opacity:var(--kc);transform:scale(calc(.82 + .18*var(--kc)));transform-origin:left center}
 .rise .w{--kc:clamp(0,(var(--k,0) - var(--th,0))*3,1);opacity:var(--kc);transform:translateY(calc((1 - var(--kc))*30px))}
 .rise .sub{opacity:clamp(0,(var(--k,0) - .62)*4,1);transform:translateY(calc((1 - clamp(0,(var(--k,0) - .62)*4,1))*12px))}
-.rise .ctas{opacity:clamp(0,(var(--k,0) - .76)*5,1)}
 .ctas{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
 .hold-line{display:block}
 .ring{position:absolute;right:max(4vw,20px);bottom:28px;width:40px;height:40px;color:var(--accent);transition:opacity .6s var(--ease-out)}
@@ -130,7 +130,7 @@ img{max-width:100%;display:block}
 
 
 /* bottom build demo — transplanted from the v4 scroll-build hero */
-.build-demo{height:520px;overflow-y:auto;overscroll-behavior:contain;margin-top:16px;border:1px solid rgba(243,238,231,.12);border-radius:14px;padding:18px 20px 26px;position:relative;background:var(--canvas)}
+.build-demo{height:520px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin-top:16px;border:1px solid rgba(243,238,231,.12);border-radius:14px;padding:18px 20px 26px;position:relative;background:var(--canvas)}
 .build-demo .scroll-hint{position:sticky;top:0;float:right;z-index:6;font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--accent);background:rgba(11,9,7,.85);border:1px solid rgba(244,98,46,.4);padding:5px 10px;border-radius:999px}
 .build-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:20px;align-items:start}
 .build-step{min-height:330px;display:flex;flex-direction:column;justify-content:center;opacity:.3;transition:opacity .4s}
@@ -349,22 +349,22 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
     <div class="scrim" aria-hidden="true"></div>
     <div class="lfade" aria-hidden="true"></div>
 
-    <div class="band drift" data-a="0" data-b="0.24" data-first>
+    <div class="band drift" data-a="0" data-b="0.29" data-first>
       <div class="kicker fade">Signal Stack Labs · Singapore</div>
       <h2 class="split">You opened the doors.</h2>
       <p class="fade">Now people need to find you online.</p>
       <div class="ctas" aria-hidden="true"><a class="btn p" href="#contact" tabindex="-1">Get a free homepage mockup</a><a class="btn" href="#pricing" tabindex="-1">See pricing</a></div>
     </div>
-    <div class="band drift" data-a="0.29" data-b="0.52">
+    <div class="band drift" data-a="0.24" data-b="0.57">
       <h2><span class="split hold-line">No website yet.</span><span class="split hold-line">No time to post.</span></h2>
       <div class="ctas" aria-hidden="true"><a class="btn p" href="#contact" tabindex="-1">Get a free homepage mockup</a><a class="btn" href="#pricing" tabindex="-1">See pricing</a></div>
     </div>
-    <div class="band depth" data-a="0.57" data-b="0.78">
+    <div class="band depth" data-a="0.52" data-b="0.83">
       <h2 class="line" style="--th:0">We build both.</h2>
       <p class="line" style="--th:.35">A website live in 7 days. 12 posts every month.</p>
       <div class="ctas" aria-hidden="true"><a class="btn p" href="#contact" tabindex="-1">Get a free homepage mockup</a><a class="btn" href="#pricing" tabindex="-1">See pricing</a></div>
     </div>
-    <div class="band rise" data-a="0.83" data-b="1" data-last data-ramp="0.06">
+    <div class="band rise" data-a="0.78" data-b="1" data-last data-ramp="0.06">
       <h1 class="split">Your business, online in 7 days.</h1>
       <p class="sub">Website plus monthly social posts for new Singapore businesses. Every page and post is checked before it goes live, at under half the usual agency price.</p>
       <div class="ctas"><a class="btn p" href="#contact">Get a free homepage mockup</a><a class="btn" href="#pricing">See pricing</a></div>
@@ -650,9 +650,9 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
     function onScroll() {
       var max = demo.scrollHeight - demo.clientHeight;
       var p = max > 0 ? Math.min(1, Math.max(0, demo.scrollTop / max)) : 0;
-      wire.style.opacity = (1 - ss(p, 0.10, 0.45)).toFixed(2);
-      shot.style.opacity = (ss(p, 0.30, 0.55) * (1 - ss(p, 0.60, 0.72))).toFixed(2);
-      shot2.style.opacity = (ss(p, 0.60, 0.72) * (1 - ss(p, 0.80, 0.90))).toFixed(2);
+      wire.style.opacity = (1 - ss(p, 0.08, 0.24)).toFixed(2);
+      shot.style.opacity = (ss(p, 0.16, 0.28) * (1 - ss(p, 0.44, 0.56))).toFixed(2);
+      shot2.style.opacity = (ss(p, 0.46, 0.58) * (1 - ss(p, 0.76, 0.88))).toFixed(2);
       shot3.style.opacity = ss(p, 0.80, 0.90).toFixed(2);
       var pct = Math.round(p * 100);
       var isLive = p >= 0.97;
@@ -661,14 +661,38 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
       bar.style.width = pct + '%';
       live.style.opacity = isLive ? '1' : '0';
       hint.style.opacity = p > 0.04 ? '0' : '1';
-      var b = p < 0.60 ? 0 : (p < 0.80 ? 1 : 2);
+      var b = p < 0.51 ? 0 : (p < 0.83 ? 1 : 2);
       urlPill.textContent = urls[b];
       urlBar.textContent = urlsLower[b];
       biz.textContent = names[b];
-      var active = p < 0.34 ? 0 : (p < 0.67 ? 1 : 2);
+      var active = p < 0.20 ? 0 : (p < 0.80 ? 1 : 2);
       steps.forEach(function (s, i) { s.style.opacity = i === active ? '1' : '0.3'; });
     }
-    demo.addEventListener('scroll', onScroll, { passive: true });
+    // snap to the nearest stage when scrolling settles, so one swipe always
+    // lands on a business and no stage can be skipped
+    var snapTimer = null, snapping = false;
+    function nearestStop(px) {
+      var stops = [0, 1 / 3, 2 / 3, 1], best = 0, bd = 2;
+      stops.forEach(function (s) { var d = Math.abs(px - s); if (d < bd) { bd = d; best = s; } });
+      return best;
+    }
+    function maybeSnap() {
+      if (snapping) return;
+      var max = demo.scrollHeight - demo.clientHeight;
+      if (max <= 0) return;
+      var target = nearestStop(demo.scrollTop / max) * max;
+      if (Math.abs(target - demo.scrollTop) > 10) {
+        snapping = true;
+        demo.scrollTo({ top: target, behavior: 'smooth' });
+        setTimeout(function () { snapping = false; }, 500);
+      }
+    }
+    demo.addEventListener('scroll', function () {
+      onScroll();
+      if (snapTimer) clearTimeout(snapTimer);
+      snapTimer = setTimeout(maybeSnap, 140);
+    }, { passive: true });
+    if ('onscrollend' in demo) demo.addEventListener('scrollend', maybeSnap);
     onScroll();
   })();
 
@@ -715,7 +739,7 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
     let loadK = 0;
     function updateCaptions(p) {
       for (const b of bands) {
-        const f = Math.min(0.02, (b.b - b.a) / 3);
+        const f = 0.05; // crossfade width — bands overlap, hero never goes blank
         const inE = b.first ? 1 : smoothstep(p, b.a, b.a + f);
         const outE = b.last ? 1 : (1 - smoothstep(p, b.b - f, b.b));
         let op = (p < b.a && !b.first) || (p > b.b && !b.last) ? 0 : inE * outE;
