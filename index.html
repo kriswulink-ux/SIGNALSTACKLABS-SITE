@@ -74,8 +74,10 @@ img{max-width:100%;display:block}
 /* hero — the old film, but a single viewport tall and driven by a timer, not scroll */
 .hero{position:relative;height:100vh;height:100svh;min-height:560px}
 .stage{position:relative;height:100%;overflow:hidden;background:var(--canvas)}
-.poster{position:absolute;inset:0;background:url('hero-poster.jpg') center/cover;transition:opacity .5s ease}
-.stage.video-ready .poster{opacity:0}
+.poster{position:absolute;inset:0;background:url('hero-ending.jpg') center/cover}
+/* the poster stays behind the video: near the loop seam the video's own
+   fade dips to black, so the video element's opacity is dipped instead and
+   this full-network still carries the background — never plain black */
 .stage video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:50% 50%;opacity:0;transition:opacity .35s ease;will-change:transform;transform:translateZ(0)}
 .stage.video-ready video{opacity:1}
 .stage.video-failed video{display:none}
@@ -668,31 +670,53 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
       var active = p < 0.20 ? 0 : (p < 0.80 ? 1 : 2);
       steps.forEach(function (s, i) { s.style.opacity = i === active ? '1' : '0.3'; });
     }
-    // snap to the nearest stage when scrolling settles, so one swipe always
-    // lands on a business and no stage can be skipped
-    var snapTimer = null, snapping = false;
-    function nearestStop(px) {
-      var stops = [0, 1 / 3, 2 / 3, 1], best = 0, bd = 2;
-      stops.forEach(function (s) { var d = Math.abs(px - s); if (d < bd) { bd = d; best = s; } });
+    // snap one stop at a time: when scrolling settles, snap to the stop next
+    // to the one the demo last settled on, in the direction of travel — a big
+    // flick from 0% lands on the bakery stop (33%), the next on nails (67%),
+    // then LIVE, never skipping a business. The anchor is the last settled
+    // stop, not the gesture start: a wheel event's first scroll event already
+    // carries the full jump, so the start position cannot be read from scroll
+    // events alone.
+    var snapTimer = null, snapping = false, settledIdx = 0;
+    var stops = [0, 1 / 3, 2 / 3, 1];
+    function nearestStopIdx(px) {
+      var best = 0, bd = 2;
+      stops.forEach(function (s, i) { var d = Math.abs(px - s); if (d < bd) { bd = d; best = i; } });
       return best;
     }
     function maybeSnap() {
       if (snapping) return;
+      snapTimer = null;
       var max = demo.scrollHeight - demo.clientHeight;
       if (max <= 0) return;
-      var target = nearestStop(demo.scrollTop / max) * max;
+      var curP = demo.scrollTop / max;
+      var settledP = stops[settledIdx];
+      var dir = curP > settledP + 0.03 ? 1 : curP < settledP - 0.03 ? -1 : 0;
+      var targetIdx = dir === 0 ? nearestStopIdx(curP)
+        : Math.min(3, Math.max(0, settledIdx + dir));
+      settledIdx = targetIdx;
+      var target = stops[targetIdx] * max;
       if (Math.abs(target - demo.scrollTop) > 10) {
         snapping = true;
         demo.scrollTo({ top: target, behavior: 'smooth' });
-        setTimeout(function () { snapping = false; }, 500);
+        setTimeout(function () { snapping = false; }, 600);
       }
+    }
+    function armSnap() {
+      if (snapTimer) clearTimeout(snapTimer);
+      snapTimer = setTimeout(function () {
+        snapTimer = null;
+        if (snapping) { armSnap(); return; } // retry once the in-flight snap lands
+        maybeSnap();
+      }, 140);
     }
     demo.addEventListener('scroll', function () {
       onScroll();
-      if (snapTimer) clearTimeout(snapTimer);
-      snapTimer = setTimeout(maybeSnap, 140);
+      armSnap();
     }, { passive: true });
     if ('onscrollend' in demo) demo.addEventListener('scrollend', maybeSnap);
+    var max0 = demo.scrollHeight - demo.clientHeight;
+    settledIdx = nearestStopIdx(max0 > 0 ? demo.scrollTop / max0 : 0);
     onScroll();
   })();
 
@@ -754,7 +778,7 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
     }
 
     // caption driver: follow the video clock, not a timer of our own
-    let rafId = null, loopsDone = 0, prevT = 0, firstPlayAt = 0, firstFrameAt = 0;
+    let rafId = null, loopsDone = 0, prevT = 0, firstPlayAt = 0, firstFrameAt = 0, lastVop = -1;
     function tick() {
       rafId = requestAnimationFrame(tick);
       if (!video.duration || video.paused) return;
@@ -762,7 +786,15 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
       if (t < prevT - 0.5) loopsDone++;
       prevT = t;
       if (!firstFrameAt && t > 0) { firstFrameAt = performance.now(); stage.classList.add('video-ready'); }
-      updateCaptions(clamp(t / video.duration, 0, 1));
+      const p = clamp(t / video.duration, 0, 1);
+      updateCaptions(p);
+      // loop seam: the film fades to black in its last ~0.35 s and back in at
+      // the start, so dip the video element's own opacity near the seam and
+      // let the ending frame behind it carry the background — the hero never
+      // shows plain black at the loop point
+      const seam = 0.04; // ~0.5 s each side of the 12 s loop
+      const vop = smoothstep(p, 0, seam) * (1 - smoothstep(p, 1 - seam, 1));
+      if (Math.abs(vop - lastVop) > 0.02) { video.style.opacity = vop.toFixed(2); lastVop = vop; }
     }
 
     function failVideo() {
