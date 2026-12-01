@@ -153,7 +153,7 @@ img{max-width:100%;display:block}
 .browser-bar .addr{margin-left:8px;background:rgba(243,238,231,.09);color:var(--text-secondary);font-family:var(--mono);font-size:11px;padding:4px 10px;border-radius:6px}
 .browser-view{position:relative;aspect-ratio:16/10;background:#141110;background-image:radial-gradient(rgba(243,238,231,.13) 1px,transparent 1px);background-size:14px 14px}
 .browser-view img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
-.live-badge{position:absolute;top:10px;right:10px;background:var(--accent);color:var(--canvas);font-weight:700;font-size:11px;letter-spacing:.18em;padding:6px 12px;border-radius:999px;opacity:0;transition:opacity .5s;font-family:var(--mono)}
+.live-badge{position:absolute;right:10px;bottom:10px;background:var(--accent);color:var(--canvas);font-weight:700;font-size:11px;letter-spacing:.18em;padding:6px 12px;border-radius:999px;opacity:0;transition:opacity .5s;font-family:var(--mono)}
 .build-cap{margin-top:10px;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-secondary)}
 @media (max-width:640px){
   .build-grid{grid-template-columns:minmax(0,1fr)}
@@ -684,6 +684,21 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
       stops.forEach(function (s, i) { var d = Math.abs(px - s); if (d < bd) { bd = d; best = i; } });
       return best;
     }
+    // hard clamp: the demo can never scroll more than one stop past the stop
+    // it last settled on. A huge flick is stopped dead at the next stop
+    // instead of flying past it, and the settle timer then just confirms that
+    // stop. Without this, a flick can carry the container to 67% before the
+    // snap timer fires, and the snap then treats the overshoot as progress.
+    // Runs on every scroll event, including during a snap (the snap's own
+    // target is always inside the clamped window, so it is never disturbed).
+    function clampScroll() {
+      var max = demo.scrollHeight - demo.clientHeight;
+      if (max <= 0) return;
+      var lo = stops[Math.max(0, settledIdx - 1)] * max;
+      var hi = stops[Math.min(3, settledIdx + 1)] * max;
+      if (demo.scrollTop < lo - 1) demo.scrollTop = lo;
+      else if (demo.scrollTop > hi + 1) demo.scrollTop = hi;
+    }
     function maybeSnap() {
       if (snapping) return;
       snapTimer = null;
@@ -711,10 +726,15 @@ body.paused *,body.paused *::before,body.paused *::after{animation-play-state:pa
       }, 140);
     }
     demo.addEventListener('scroll', function () {
+      clampScroll();
       onScroll();
       armSnap();
     }, { passive: true });
-    if ('onscrollend' in demo) demo.addEventListener('scrollend', maybeSnap);
+    // No scrollend listener: on Chrome it fires when the touch drag ends,
+    // BEFORE the momentum fling — a snap decided there is then followed by a
+    // second snap once the fling's first frames arrive, advancing two stops
+    // for one flick. The 140 ms quiet timer above is the only settle
+    // detector; it cannot fire until the fling has fully stopped.
     var max0 = demo.scrollHeight - demo.clientHeight;
     settledIdx = nearestStopIdx(max0 > 0 ? demo.scrollTop / max0 : 0);
     onScroll();
